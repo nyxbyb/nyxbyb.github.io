@@ -1,25 +1,869 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>凿星图 · Caelum</title>
-    <style>
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        overflow: hidden;
-        background: #05070d;
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>凿星图 · Caelum</title>
+  <meta name="description" content="凿星图——夜神的星空。记录我的足迹，绘制我的视野。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0b0e;
+      --bg-deep: #050608;
+      --ink: #e8eaf0;
+      --ink-dim: rgba(232, 234, 240, 0.55);
+      --accent: #eef0f5;
+      --accent-dim: rgba(238, 240, 245, 0.35);
+      --accent-glow: rgba(238, 240, 245, 0.12);
+      --star-gray: #3a4257;
+      --serif: "Noto Serif SC", "Songti SC", "SimSun", serif;
+      --sans: "Inter", "-apple-system", "PingFang SC", sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html {
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--serif);
+      overflow-x: hidden;
+    }
+
+    /* ========== 全局装饰 ========== */
+    .stars-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.4) 0%, transparent 100%),
+        radial-gradient(1px 1px at 40% 70%, rgba(255,255,255,0.3) 0%, transparent 100%),
+        radial-gradient(1px 1px at 60% 20%, rgba(255,255,255,0.25) 0%, transparent 100%),
+        radial-gradient(1px 1px at 80% 60%, rgba(255,255,255,0.3) 0%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 90% 10%, rgba(255,255,255,0.2) 0%, transparent 100%);
+      background-repeat: repeat;
+      background-size: 200px 200px;
+      opacity: 0.6;
+    }
+
+    /* ========== 左侧导航 ========== */
+    .nav {
+      position: fixed; left: 28px; top: 50%; transform: translateY(-50%);
+      z-index: 100; display: flex; flex-direction: column; gap: 32px;
+      align-items: center;
+    }
+    .nav-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(214, 216, 224, 0.2);
+      cursor: pointer; position: relative;
+      transition: all 0.3s ease;
+    }
+    .nav-dot::after {
+      content: attr(data-label);
+      position: absolute; left: 20px; top: 50%; transform: translateY(-50%);
+      white-space: nowrap; font-size: 13px; color: var(--ink-dim);
+      opacity: 0; transition: opacity 0.3s; pointer-events: none;
+      letter-spacing: 0.1em;
+    }
+    .nav-dot:hover::after, .nav-dot.active::after { opacity: 1; }
+    .nav-dot.active {
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent-glow), 0 0 4px var(--accent);
+    }
+    .nav-dot.active::after { color: var(--accent); }
+
+    /* ========== 章节通用 ========== */
+    section {
+      height: 100vh; height: 100svh;
+      scroll-snap-align: start;
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      padding: 0 8vw;
+    }
+
+    .section-title {
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 900; color: var(--accent);
+      letter-spacing: 0.3em; margin-bottom: 16px;
+      opacity: 0; transform: translateY(30px);
+      animation: fadeUp 1s ease forwards;
+    }
+
+    .section-sub {
+      font-size: 15px; color: var(--ink-dim);
+      letter-spacing: 0.15em; margin-bottom: 48px;
+      opacity: 0; animation: fadeUp 1s ease 0.3s forwards;
+    }
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ========== 第1屏：序 · 个人名片 ========== */
+    #sec-intro {
+      background: radial-gradient(ellipse at 50% 120%, #0a0e1a 0%, var(--bg) 60%);
+    }
+    .intro-inner { text-align: center; max-width: 680px; }
+    .intro-symbol {
+      font-size: 13px; color: var(--accent-dim); letter-spacing: 0.5em;
+      margin-bottom: 30px; text-transform: uppercase;
+      opacity: 0; animation: fadeUp 1.2s ease 0.2s forwards;
+    }
+    .name-cn {
+      font-size: clamp(40px, 7vw, 72px); font-weight: 900;
+      color: var(--ink); letter-spacing: 0.12em; line-height: 1.1;
+      margin-bottom: 10px;
+      opacity: 0; animation: fadeUp 1.2s ease 0.4s forwards;
+    }
+    .name-en {
+      font-family: var(--sans);
+      font-size: 14px; font-weight: 600; letter-spacing: 0.42em;
+      color: var(--accent-dim); text-transform: uppercase; margin-bottom: 22px;
+      opacity: 0; animation: fadeUp 1.2s ease 0.55s forwards;
+    }
+    .name-zi {
+      font-size: 17px; color: var(--ink); letter-spacing: 0.2em; margin-bottom: 8px;
+      opacity: 0; animation: fadeUp 1.2s ease 0.7s forwards;
+    }
+    .name-zi .zi-char {
+      color: var(--accent); font-weight: 700; font-size: 22px; letter-spacing: 0.1em;
+    }
+    .name-zi .zi-source {
+      font-size: 12px; color: var(--ink-dim); letter-spacing: 0.08em;
+    }
+    .intro-poem {
+      font-size: 15px; color: var(--ink-dim); line-height: 2.2;
+      letter-spacing: 0.06em; margin: 18px 0 30px;
+      opacity: 0; animation: fadeUp 1.2s ease 0.85s forwards;
+    }
+    .intro-bio {
+      border-top: 1px solid rgba(238,240,245,0.12);
+      padding-top: 26px; margin: 0 auto 26px; max-width: 520px;
+      opacity: 0; animation: fadeUp 1.2s ease 1.0s forwards;
+    }
+    .intro-bio .bio-zh {
+      font-size: 14px; color: var(--ink-dim); line-height: 2.0;
+      letter-spacing: 0.05em; margin-bottom: 10px;
+    }
+    .intro-bio .bio-en {
+      font-family: var(--sans);
+      font-size: 12px; color: rgba(232,234,240,0.45);
+      letter-spacing: 0.08em; line-height: 1.9;
+    }
+    .intro-tags {
+      display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+      opacity: 0; animation: fadeUp 1.2s ease 1.15s forwards;
+    }
+    .intro-tags span {
+      font-family: var(--sans);
+      font-size: 10px; letter-spacing: 0.18em; color: var(--accent-dim);
+      border: 1px solid rgba(238,240,245,0.2);
+      padding: 5px 14px; border-radius: 20px;
+    }
+    .intro-hint {
+      position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; color: rgba(232,234,240,0.35); letter-spacing: 0.2em;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.7; }
+    }
+    .intro-hint::after {
+      content: ""; display: block; width: 1px; height: 32px;
+      background: linear-gradient(to bottom, rgba(214,216,224,0.35), transparent);
+      margin: 12px auto 0;
+    }
+
+    /* ========== 第2屏：星图 ========== */
+    #sec-map { background: var(--bg-deep); }
+    .map-wrap {
+      width: 100%; max-width: 1100px; height: 60vh;
+      position: relative; border: 1px solid rgba(238, 240, 245, 0.1);
+      border-radius: 16px; overflow: hidden;
+      background: radial-gradient(ellipse at center, #080b14 0%, #05070d 100%);
+    }
+    #map-canvas { width: 100%; height: 100%; display: block; }
+    .map-legend {
+      display: flex; gap: 24px; margin-top: 20px;
+      font-size: 13px; color: var(--ink-dim); letter-spacing: 0.1em;
+    }
+    .map-legend span { display: flex; align-items: center; gap: 8px; }
+    .map-legend i {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    }
+    .map-legend .l-read i { background: var(--accent); }
+    .map-legend .l-unread i { background: var(--star-gray); }
+
+    /* ========== 第3屏：星域 ========== */
+    #sec-domain { background: var(--bg); }
+    .domain-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 24px; max-width: 900px; width: 100%;
+    }
+    .domain-card {
+      border: 1px solid rgba(238, 240, 245, 0.12);
+      border-radius: 12px; padding: 28px 32px;
+      background: rgba(10, 14, 22, 0.6);
+      backdrop-filter: blur(4px);
+      transition: all 0.4s ease; cursor: pointer;
+    }
+    .domain-card:hover {
+      border-color: rgba(238, 240, 245, 0.35);
+      background: rgba(14, 18, 28, 0.8);
+      transform: translateY(-2px);
+    }
+    .domain-card h3 {
+      font-size: 18px; color: var(--accent); font-weight: 600;
+      letter-spacing: 0.15em; margin-bottom: 8px;
+    }
+    .domain-card p {
+      font-size: 13px; color: var(--ink-dim); line-height: 1.8;
+      letter-spacing: 0.05em;
+    }
+    .domain-card .domain-en {
+      font-size: 11px; color: rgba(214,216,224,0.3);
+      letter-spacing: 0.2em; text-transform: uppercase;
+      margin-top: 12px;
+    }
+
+    /* ========== 第4屏：拓星 ========== */
+    #sec-frontier { background: var(--bg-deep); }
+    .frontier-list {
+      max-width: 640px; width: 100%;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .frontier-item {
+      border: 1px solid rgba(238, 240, 245, 0.1);
+      border-radius: 12px; padding: 24px 28px;
+      background: rgba(10, 14, 22, 0.5);
+      display: flex; justify-content: space-between; align-items: center;
+      transition: all 0.3s ease;
+    }
+    .frontier-item:hover {
+      border-color: rgba(238, 240, 245, 0.25);
+      background: rgba(14, 18, 28, 0.7);
+    }
+    .frontier-item .fi-title {
+      font-size: 15px; color: var(--ink); font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    .frontier-item .fi-meta {
+      font-size: 12px; color: var(--ink-dim); margin-top: 6px;
+      letter-spacing: 0.1em;
+    }
+    .frontier-item .fi-badge {
+      font-size: 11px; color: var(--accent); letter-spacing: 0.15em;
+      border: 1px solid rgba(238, 240, 245, 0.3);
+      padding: 4px 12px; border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    /* ========== 第5屏：跋 ========== */
+    #sec-about { background: radial-gradient(ellipse at 50% -20%, #0a0e1a 0%, var(--bg) 60%); }
+    .about-inner { max-width: 560px; text-align: center; }
+    .about-quote {
+      font-size: 18px; color: var(--ink); line-height: 2.4;
+      letter-spacing: 0.08em; font-weight: 300;
+      margin-bottom: 48px;
+    }
+    .about-links {
+      display: flex; gap: 32px; justify-content: center;
+      font-size: 13px; letter-spacing: 0.15em;
+    }
+    .about-links a {
+      color: var(--accent-dim); text-decoration: none;
+      border-bottom: 1px solid transparent;
+      transition: all 0.3s;
+    }
+    .about-links a:hover {
+      color: var(--accent); border-bottom-color: var(--accent);
+    }
+    .about-footer {
+      position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+      font-size: 11px; color: rgba(214,216,224,0.25);
+      letter-spacing: 0.2em;
+    }
+
+    /* ========== 语言切换 ========== */
+    .lang-toggle {
+      position: fixed; top: 26px; right: 32px; z-index: 200;
+      font-family: var(--sans); font-size: 12px; letter-spacing: 0.18em;
+      color: var(--accent-dim); cursor: pointer; user-select: none;
+      border: 1px solid rgba(238,240,245,0.25); border-radius: 20px;
+      padding: 6px 16px; background: rgba(10,11,14,0.4); transition: all 0.3s;
+    }
+    .lang-toggle:hover { color: var(--accent); border-color: var(--accent); }
+    .lang-toggle.active { color: var(--accent); border-color: var(--accent); }
+
+    /* ========== 响应式 ========== */
+    @media (max-width: 768px) {
+      .nav { left: 12px; gap: 24px; }
+      .nav-dot::after { display: none; }
+      section { padding: 0 5vw; }
+      .domain-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="stars-bg"></div>
+
+<!-- 语言切换 -->
+<div class="lang-toggle" id="langToggle" onclick="toggleLang()">中 / EN</div>
+
+<!-- 左侧导航 -->
+<nav class="nav" id="nav">
+  <div class="nav-dot active" data-label="序" onclick="goTo(0)"></div>
+  <div class="nav-dot" data-label="星图" onclick="goTo(1)"></div>
+  <div class="nav-dot" data-label="星域" onclick="goTo(2)"></div>
+  <div class="nav-dot" data-label="拓星" onclick="goTo(3)"></div>
+  <div class="nav-dot" data-label="跋" onclick="goTo(4)"></div>
+</nav>
+
+<!-- ═══════════ 第 1 屏：序 · 个人名片 ═══════════ -->
+<section id="sec-intro">
+  <div class="intro-inner">
+    <div class="intro-symbol" data-i18n="introSymbol">凿 星 图 · C A E L U M</div>
+
+    <div class="name-cn">保昱冰</div>
+    <div class="name-en">YUBING BAO · NYXBYB</div>
+
+    <div class="name-zi">字 <span class="zi-char">坚心</span>
+      <span class="zi-source" data-i18n="introZi">—— 取自《周易》「贞」，取义：正固 · 卜问 · 坚定</span>
+    </div>
+
+    <p class="intro-poem" data-i18n="introPoem">
+      名中含「昱」——日光；「冰」——冰雪。光与寒并存，在黑夜中自行发光。我名夜神 Nyx。
+    </p>
+
+    <div class="intro-bio">
+      <p class="bio-zh" data-i18n="introBioZh">计算机科学博士研究生，复旦大学。研究 LLM 系统、并行计算与类脑计算。我相信「为学日益」——而学习的方法，是从一张诚实的星图开始。</p>
+      <p class="bio-en" data-i18n="introBioEn">PhD in Computer Science · Fudan University. LLM Systems · Parallel Computing · Brain-inspired Computing. I believe in understanding — and the way to learn is to begin with an honest star map.</p>
+    </div>
+
+    <div class="intro-tags" data-i18n="introTags">
+      <span>LLM SYSTEM</span><span>PARALLEL COMPUTING</span><span>BRAIN-INSPIRED COMPUTING</span>
+    </div>
+  </div>
+  <div class="intro-hint" data-i18n="introHint">向下滚动</div>
+</section>
+
+<!-- ═══════════ 第 2 屏：星图 ═══════════ -->
+<section id="sec-map">
+  <h2 class="section-title" data-i18n="mapTitle">星 图</h2>
+  <p class="section-sub" data-i18n="mapSub">我读过的书，写过的文字，发表的论文</p>
+  <div class="map-wrap">
+    <canvas id="map-canvas"></canvas>
+  </div>
+  <div class="map-legend">
+    <span class="l-read"><i></i><span data-i18n="legendRead">已读</span></span>
+    <span class="l-unread"><i></i><span data-i18n="legendUnread">未读</span></span>
+  </div>
+</section>
+
+<!-- ═══════════ 第 3 屏：星域 ═══════════ -->
+<section id="sec-domain">
+  <h2 class="section-title" data-i18n="domainTitle">星 域</h2>
+  <p class="section-sub" data-i18n="domainSub">我眼中的人类知识疆域</p>
+  <div class="domain-grid">
+    <div class="domain-card">
+      <h3 data-i18n="dom1t">形式科学</h3>
+      <p data-i18n="dom1d">逻辑、数学、计算机理论。无需经验便可抵达的纯粹结构，我的母域。</p>
+      <div class="domain-en">FORMAL SCIENCES</div>
+    </div>
+    <div class="domain-card">
+      <h3 data-i18n="dom2t">自然科学</h3>
+      <p data-i18n="dom2d">物理、化学、生物。自然如何运行的因果律，我索取图景式的理解。</p>
+      <div class="domain-en">NATURAL SCIENCES</div>
+    </div>
+    <div class="domain-card">
+      <h3 data-i18n="dom3t">人文与社会科学</h3>
+      <p data-i18n="dom3d">哲学、历史、文学、心理学。人类如何构建意义，我投入最深的域。</p>
+      <div class="domain-en">HUMANITIES & SOCIAL</div>
+    </div>
+    <div class="domain-card">
+      <h3 data-i18n="dom4t">应用科学与技艺</h3>
+      <p data-i18n="dom4d">工程、医学、商学。人如何介入并改造世界，我保持实用的距离。</p>
+      <div class="domain-en">APPLIED SCIENCES</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 第 4 屏：拓星 ═══════════ -->
+<section id="sec-frontier">
+  <h2 class="section-title" data-i18n="frontierTitle">拓 星</h2>
+  <p class="section-sub" data-i18n="frontierSub">为世界生成新的知识 · Forging new knowledge for the world</p>
+  <div class="frontier-list">
+    <!-- 9 篇论文（Google Scholar）: 按年份倒序 -->
+    <a class="frontier-item" href="https://scholar.google.com/citations?user=YubingBao" target="_blank" rel="noopener">
+      <div>
+        <div class="fi-title">N-GLARE: A Non-Generative Latent Representation-Efficient LLM Safety Evaluator</div>
+        <div class="fi-meta">ACL 2026 · Z Lin, J Yang, Y Qiu, <em>Y Bao</em>, H Guo, Y Guan</div>
+      </div>
+      <div class="fi-badge">ACL</div>
+    </a>
+    <a class="frontier-item" href="https://scholar.google.com/citations?user=YubingBao" target="_blank" rel="noopener">
+      <div>
+        <div class="fi-title">TimeLiteNet: Empowering Pre-training-Free Small-Sample State-of-Health Prediction of Lithium-Ion Batteries</div>
+        <div class="fi-meta">IEEE TTE 2026 · Y Tan, C Ma, <em>Y Bao</em>, Y Qi</div>
+      </div>
+      <div class="fi-badge">TTE</div>
+    </a>
+    <a class="frontier-item" href="https://scholar.google.com/citations?user=YubingBao" target="_blank" rel="noopener">
+      <div>
+        <div class="fi-title">TPipe: Efficient Spiking Transformer Training with Time Parallelism and Asynchronous Pipeline</div>
+        <div class="fi-meta">INFOCOM 2026 · <em>Y Bao</em>, Z Lu, Q Duan, C Lv, X Du, Z Deng, J Feng, S Liu, Y Chen, X Wang</div>
+      </div>
+      <div class="fi-badge">INFOCOM</div>
+    </a>
+    <a class="frontier-item" href="https://scholar.google.com/citations?user=YubingBao" target="_blank" rel="noopener">
+      <div>
+        <div class="fi-title">Uifv: Data Reconstruction Attack in Vertical Federated Learning</div>
+        <div class="fi-meta">ICWS 2026 · J Yang, P Chen, Z Lu, Q Duan, <em>Y Bao</em></div>
+      </div>
+      <div class="fi-badge">ICWS</div>
+    </a>
+    <a class="frontier-item" href="https://scholar.google.com/citations?user=YubingBao" target="_blank" rel="noopener">
+      <div>
+        <div class="fi-title">BMapper: A Scalable and Efficient Framework for Brain Simulations Acceleration on Supercomputers</div>
+        <div class="fi-meta">ICPP 2025 · <em>Y Bao</em>, Z Lu, Q Duan, X Du, Z Chen, ...</div>
+      </div>
+      <div class="fi-badge">ICPP</div>
+    </a>
+    <a class="frontier-item" href="https://scholar.google.com/citations?user=YubingBao" target="_blank" rel="noopener">
+      <div>
+        <div class="fi-title">Efficient Joint Communication and Computation Placement for Large-scale SNN Simulation on Supercomputers</div>
+        <div class="fi-meta">ICDCS 2025 · <em>Y Bao</em>, Z Lu, X Du, Q Duan, J Yang, ...</div>
+      </div>
+      <div class="fi-badge">ICDCS</div>
+    </a>
+    <a class="frontier-item" href="https://scholar.google.com/citations?user=YubingBao" target="_blank" rel="noopener">
+      <div>
+        <div class="fi-title">Simulation and Assimilation of the Digital Human Brain</div>
+        <div class="fi-meta">Nature Computational Science 4 (12), 890-898, 2024 · W Lu, X Du, J Wang, L Zeng, ...</div>
+      </div>
+      <div class="fi-badge">NAT · CS</div>
+    </a>
+    <a class="frontier-item" href="https://scholar.google.com/citations?user=YubingBao" target="_blank" rel="noopener">
+      <div>
+        <div class="fi-title">The Effect of Domain Terms on Password Security</div>
+        <div class="fi-meta">ACM TOPS 28 (1), 2024 · <em>Y Bao</em>, J Zeng, J Yang, R Yang, Z Lu</div>
+      </div>
+      <div class="fi-badge">TOPS</div>
+    </a>
+    <a class="frontier-item" href="https://scholar.google.com/citations?user=YubingBao" target="_blank" rel="noopener">
+      <div>
+        <div class="fi-title">Mitigating Critical Nodes in Brain Simulations via Edge Removal</div>
+        <div class="fi-meta">Computer Networks 255, 110860, 2024 · <em>Y Bao</em>, X Du, Z Lu, J Yang, SC Huang, J Feng, Q Zheng</div>
+      </div>
+      <div class="fi-badge">CN</div>
+    </a>
+  </div>
+</section>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 第 5 屏：跋 ═══════════ -->
+<section id="sec-about">
+  <div class="about-inner">
+    <div class="about-quote" data-i18n="aboutQuote">
+      凿星图是我为自己建造的文字存在论博物馆。<br>
+      它记录我的足迹，也绘制我的视野。<br>
+      它不讨好任何人，只服务于我对自身精神来路的理解。
+    </div>
+    <div class="about-links">
+      <a href="docs/空间手册.md" target="_blank" data-i18n="linkSpace">空间手册</a>
+      <a href="docs/时间手册.md" target="_blank" data-i18n="linkTime">时间手册</a>
+      <a href="https://github.com/nyxbyb/nyxbyb.github.io" target="_blank">GitHub</a>
+    </div>
+  </div>
+  <div class="about-footer">凿星图 · CAELUM · NYXBYB</div>
+</section>
+
+<script>
+  // ─── 滚动导航 ───
+  const dots = document.querySelectorAll('.nav-dot');
+  const sections = document.querySelectorAll('section');
+
+  function goTo(i) {
+    sections[i].scrollIntoView({ behavior: 'smooth' });
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const idx = [...sections].indexOf(e.target);
+        dots.forEach((d, i) => d.classList.toggle('active', i === idx));
       }
-      #app {
-        height: 100%;
+    });
+  }, { threshold: 0.5 });
+
+  sections.forEach(s => observer.observe(s));
+
+  // ─── 中英双语 ───
+  const I18N = {
+    introSymbol: { zh: "凿 星 图 · C A E L U M", en: "C A E L U M · THE CHISEL" },
+    introZi: { zh: "—— 取自《周易》「贞」，取义：正固 · 卜问 · 坚定", en: "— from Zhouyi's zhen: steadfast · inquiring · resolute" },
+    introPoem: { zh: "名中含「昱」——日光；「冰」——冰雪。光与寒并存，在黑夜中自行发光。我名夜神 Nyx。", en: "Yu — sunlight; Bing — ice. Light and cold together, shining of its own accord in the dark. My name is Nyx." },
+    introBioZh: { zh: "计算机科学博士研究生，复旦大学。研究 LLM 系统、并行计算与类脑计算。我相信「为学日益」——而学习的方法，是从一张诚实的星图开始。", en: "PhD candidate in Computer Science, Fudan University. LLM Systems · Parallel Computing · Brain-inspired Computing. I learn by mapping what I know — honestly." },
+    introBioEn: { zh: "PhD in Computer Science · Fudan University · LLM Systems · Parallel Computing · Brain-inspired Computing", en: "PhD in Computer Science · Fudan University · LLM Systems · Parallel Computing · Brain-inspired Computing" },
+    introHint: { zh: "向下滚动", en: "Scroll down" },
+    mapTitle: { zh: "星 图", en: "THE STARCHART" },
+    mapSub: { zh: "我读过的书，写过的文字，发表的论文", en: "What I have read, written, and published" },
+    legendRead: { zh: "已读", en: "Read" },
+    legendUnread: { zh: "未读", en: "Unread" },
+    domainTitle: { zh: "星 域", en: "THE CONSTELLATIONS" },
+    domainSub: { zh: "我眼中的人类知识疆域", en: "How I divide the map of human knowledge" },
+    dom1t: { zh: "形式科学", en: "Formal Sciences" },
+    dom1d: { zh: "逻辑、数学、计算机理论。无需经验便可抵达的纯粹结构，我的母域。", en: "Logic, mathematics, computer theory. Pure structure reached without experience — my home domain." },
+    dom2t: { zh: "自然科学", en: "Natural Sciences" },
+    dom2d: { zh: "物理、化学、生物。自然如何运行的因果律，我索取图景式的理解。", en: "Physics, chemistry, biology. The causality of the natural world — I seek panoramic understanding." },
+    dom3t: { zh: "人文与社会科学", en: "Humanities & Social Sciences" },
+    dom3d: { zh: "哲学、历史、文学、心理学。人类如何构建意义，我投入最深的域。", en: "Philosophy, history, literature, psychology. How humans make meaning — my deepest territory." },
+    dom4t: { zh: "应用科学与技艺", en: "Applied Sciences & Crafts" },
+    dom4d: { zh: "工程、医学、商学。人如何介入并改造世界，我保持实用的距离。", en: "Engineering, medicine, commerce. How we act upon the world — kept at a practical distance." },
+    frontierTitle: { zh: "拓 星", en: "THE FRONTIER" },
+    frontierSub: { zh: "为世界生成新的知识", en: "Forging new knowledge for the world" },
+    aboutQuote: { zh: "凿星图是我为自己建造的文字存在论博物馆。\n它记录我的足迹，也绘制我的视野。\n它不讨好任何人，只服务于我对自身精神来路的理解。", en: "Caelum is a museum of textual ontology I built for myself.\nIt records my footsteps and draws my horizon.\nIt flatters no one — it serves only my understanding of my own path." },
+    linkSpace: { zh: "空间手册", en: "Book of Space" },
+    linkTime: { zh: "时间手册", en: "Book of Time" },
+  };
+
+  let lang = localStorage.getItem('caelum_lang') || 'zh';
+  const toggle = document.getElementById('langToggle');
+  function applyLang() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (I18N[key]) el.innerHTML = I18N[key][lang].replace(/\n/g, '<br>');
+    });
+    toggle.classList.toggle('active', lang === 'en');
+    toggle.textContent = lang === 'zh' ? '中 / EN' : '中文 / EN';
+  }
+  function toggleLang() {
+    lang = lang === 'zh' ? 'en' : 'zh';
+    localStorage.setItem('caelum_lang', lang);
+    applyLang();
+  }
+  applyLang();
+
+  // ─── 星图渲染 ───
+  const canvas = document.getElementById('map-canvas');
+  const ctx = canvas.getContext('2d');
+  let nodes = [];
+  let W, H, dpr;
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    W = rect.width; H = rect.height;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  async function loadStars() {
+    try {
+      // 尝试加载现有数据（线上站点根 = /data/graph.json）
+      const paths = [
+        'data/graph.json',
+        '/data/graph.json',
+        'web/public/data/graph.json',
+        '../web/public/data/graph.json'
+      ];
+      let data = null;
+      for (const p of paths) {
+        try {
+          const r = await fetch(p);
+          if (r.ok) { data = await r.json(); break; }
+        } catch {}
       }
-    </style>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+      if (data && data.nodes) {
+        nodes = data.nodes;
+      }
+    } catch (e) {
+      console.log('星图数据未找到，使用演示数据');
+      // 生成演示数据：模拟 200 个随机节点
+      nodes = Array.from({ length: 200 }, (_, i) => ({
+        title: `书 ${i}`,
+        author: '作者',
+        x: Math.random(),
+        y: Math.random(),
+        z: Math.random(),
+        status: Math.random() > 0.7 ? 'read' : 'unread'
+      }));
+    }
+    // 从 localStorage 恢复已读标记（与线上版一致：光斑只在你的浏览器里）
+    let readSet = new Set();
+    try { readSet = new Set(JSON.parse(localStorage.getItem('caelum_read') || '[]')); } catch {}
+    nodes.forEach(n => { if (readSet.has(n.title)) n.status = 'read'; });
+    drawStars();
+  }
+
+  // ─── 三维旋转状态 ───
+  let rotX = -0.5, rotY = 0.6;   // radians
+  let isRotating = false, rotLastX = 0, rotLastY = 0;
+  let hoverIdx = -1;
+
+  function project3d(n, center, half) {
+    // 绕 Y 再绕 X 旋转，正交投影到 2D（含 z 深度）
+    const cx = (n.x - 0.5) * 2, cy = (n.y - 0.5) * 2, cz = (n.z - 0.5) * 2;
+    // rotY: 绕 y
+    let x1 = cx * Math.cos(rotY) + cz * Math.sin(rotY);
+    let z1 = -cx * Math.sin(rotY) + cz * Math.cos(rotY);
+    let y1 = cy;
+    // rotX: 绕 x
+    let y2 = y1 * Math.cos(rotX) - z1 * Math.sin(rotX);
+    let z2 = y1 * Math.sin(rotX) + z1 * Math.cos(rotX);
+    return {
+      sx: center.x + x1 * half,
+      sy: center.y + y2 * half,
+      depth: z2, // 用于大小/亮度的深度
+    };
+  }
+
+  function rotateAxis(ax, ay, az) {
+    let x1 = ax * Math.cos(rotY) + az * Math.sin(rotY);
+    let z1 = -ax * Math.sin(rotY) + az * Math.cos(rotY);
+    let y1 = ay;
+    let y2 = y1 * Math.cos(rotX) - z1 * Math.sin(rotX);
+    let z2 = y1 * Math.sin(rotX) + z1 * Math.cos(rotX);
+    return { x: x1, y: y2, z: z2 };
+  }
+
+  function drawStars() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, W, H);
+
+    // 背景星尘
+    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    for (let i = 0; i < 300; i++) {
+      const x = (i * 137.5) % W;
+      const y = (i * 89.3) % H;
+      ctx.fillRect(x, y, 1, 1);
+    }
+
+    if (!nodes.length) return;
+
+    // 计算 3D 边界并缩放
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity;
+    let x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    nodes.forEach(n => {
+      x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x);
+      y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y);
+      z0 = Math.min(z0, n.z ?? 0.5); z1 = Math.max(z1, n.z ?? 0.5);
+    });
+
+    const pad = 70;
+    const range = Math.max(x1 - x0, y1 - y0, (z1 ?? 1) - (z0 ?? 0), 0.001);
+    const half = Math.min(W, H) / 2 - pad;
+    const center = { x: W / 2, y: H / 2 };
+
+    // ── 坐标轴（X/Y/Z）──
+    const AXIS = [
+      { v: [1, 0, 0], label: 'X' },
+      { v: [0, 1, 0], label: 'Y' },
+      { v: [0, 0, 1], label: 'Z' },
+    ];
+    const axisPts = AXIS.map(a => {
+      const s = rotateAxis(...a.v);
+      return { x: center.x + s.x * half, y: center.y + s.y * half, label: a.label };
+    });
+    // 中心点
+    const c0 = { x: center.x, y: center.y };
+
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = 'rgba(238,240,245,0.6)';
+    ctx.lineWidth = 1;
+    axisPts.forEach(a => {
+      ctx.beginPath();
+      ctx.moveTo(c0.x, c0.y);
+      ctx.lineTo(a.x, a.y);
+      ctx.stroke();
+    });
+    // 轴标签
+    axisPts.forEach(a => {
+      ctx.fillStyle = 'rgba(238,240,245,0.55)';
+      ctx.font = "13px 'Noto Serif SC', serif";
+      ctx.textAlign = 'center';
+      ctx.fillText(a.label, a.x, a.y - 8);
+    });
+    ctx.restore();
+
+    // ── 深度排序后画节点 ──
+    const pts = nodes.map((n, i) => ({ n, i, p: project3d(n, center, half) }));
+    pts.sort((a, b) => a.p.depth - b.p.depth); // 远 → 近
+
+    // 先画已读光晕
+    pts.forEach(({ n, p }) => {
+      if (n.status === 'read') {
+        const g = ctx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, 26);
+        g.addColorStop(0, 'rgba(238,240,245,0.22)');
+        g.addColorStop(1, 'rgba(238,240,245,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // 节点（按深度调节亮度与大小）
+    pts.forEach(({ n, p, i }) => {
+      const depthFactor = 1 / (1 + Math.abs(p.depth) * 0.35);
+      const isHover = i === hoverIdx;
+      const r = (n.status === 'read' ? 4.2 : 3.1) * depthFactor * (isHover ? 1.5 : 1);
+      if (n.status === 'read') {
+        ctx.fillStyle = 'rgba(238,240,245,0.92)';
+      } else {
+        const a = 0.32 + 0.4 * depthFactor;
+        ctx.fillStyle = `rgba(58,66,87,${a})`;
+      }
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 悬停标签
+    if (hoverIdx >= 0 && nodes[hoverIdx]) {
+      const { n, p } = pts.find(x => x.i === hoverIdx) || {};
+      if (n) {
+        ctx.font = "12px 'Noto Serif SC', serif";
+        const txt = n.title + (n.author ? ' · ' + n.author : '');
+        const w = ctx.measureText(txt).width + 18;
+        ctx.fillStyle = 'rgba(8,10,16,0.9)';
+        ctx.strokeStyle = 'rgba(238,240,245,0.4)';
+        ctx.beginPath();
+        ctx.roundRect(p.sx - w / 2, p.sy + 14, w, 24, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#eef0f5';
+        ctx.textAlign = 'center';
+        ctx.fillText(txt, p.sx, p.sy + 30);
+      }
+    }
+
+    // ── 每股亮度分布条（看哪个轴上亮得多）──
+    drawAxisLuminance();
+  }
+
+  function drawAxisLuminance() {
+    const reads = nodes.filter(n => n.status === 'read').length;
+    const bw = 26, gap = 12;
+    const totalW = (bw + gap) * 3 - gap;
+    const x0 = W / 2 - totalW / 2;
+    const y = H - 46;
+
+    ctx.font = "11px 'Noto Serif SC', serif";
+    ctx.textAlign = 'center';
+
+    ['X', 'Y', 'Z'].forEach((ax, k) => {
+      const bx = x0 + k * (bw + gap);
+      // 柱背景
+      ctx.fillStyle = 'rgba(238,240,245,0.06)';
+      ctx.fillRect(bx, y - 30, bw, 30);
+      // 该轴上的已读占比（靠正半轴上的已读 / 总已读）
+      let lit = 0;
+      if (reads > 0) {
+        let pos = 0;
+        nodes.forEach(n => {
+          if (n.status === 'read') {
+            const v = (ax === 'X' ? n.x : ax === 'Y' ? n.y : n.z ?? 0.5);
+            if (v >= 0.5) pos++;
+          }
+        });
+        lit = pos / reads;
+      } else {
+        lit = 0;
+      }
+      // 亮条（从顶部向下填充，表示该轴已读比例）
+      ctx.fillStyle = 'rgba(238,240,245,0.5)';
+      ctx.fillRect(bx, y - 30 * lit, bw, 30 * lit);
+      ctx.strokeStyle = 'rgba(238,240,245,0.25)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx, y - 30, bw, 30);
+      // 轴名 + 标签
+      ctx.fillStyle = 'rgba(238,240,245,0.6)';
+      ctx.fillText(`${ax} ${reads ? (Math.round(lit * 100) + '%') : '·'}`, bx + bw / 2, y + 14);
+      ctx.fillStyle = 'rgba(238,240,245,0.35)';
+      ctx.fillText(ax === 'X' ? '横轴' : ax === 'Y' ? '纵轴' : '深度', bx + bw / 2, y + 28);
+    });
+
+    if (!reads) {
+      ctx.fillStyle = 'rgba(238,240,245,0.3)';
+      ctx.font = "11px 'Noto Serif SC', serif";
+      ctx.fillText('标记已读后，此处显现你在各轴上的光', W / 2, y + 48);
+    }
+  }
+
+  // ─── 画布交互：拖拽旋转 · 悬停 · 点击标记已读 ───
+  function canvasPt(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function hitTest(px, py) {
+    const center = { x: W / 2, y: H / 2 };
+    const pad = 70;
+    const half = Math.min(W, H) / 2 - pad;
+    let best = -1, bestD = 22;
+    nodes.forEach((n, i) => {
+      const p = project3d(n, center, half);
+      const d = Math.hypot(p.sx - px, p.sy - py) * (1 + Math.abs(p.depth) * 0.5);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return best;
+  }
+
+  canvas.addEventListener('mousedown', (e) => {
+    isRotating = true; rotLastX = e.clientX; rotLastY = e.clientY;
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (isRotating) {
+      rotY += (e.clientX - rotLastX) * 0.008;
+      rotX += (e.clientY - rotLastY) * 0.008;
+      rotX = Math.max(-1.5, Math.min(1.5, rotX));
+      rotLastX = e.clientX; rotLastY = e.clientY;
+      drawStars();
+    } else {
+      const { x, y } = canvasPt(e);
+      const h = hitTest(x, y);
+      if (h !== hoverIdx) { hoverIdx = h; drawStars(); }
+    }
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (!isRotating) return;
+    isRotating = false;
+    // 点击（无拖拽）→ 标记已读/未读
+    if (Math.abs(e.clientX - rotLastX) < 4 && Math.abs(e.clientY - rotLastY) < 4) {
+      const { x, y } = canvasPt(e);
+      const idx = hitTest(x, y);
+      if (idx >= 0 && nodes[idx]) {
+        const n = nodes[idx];
+        n.status = n.status === 'read' ? 'unread' : 'read';
+        let readSet = new Set();
+        try { readSet = new Set(JSON.parse(localStorage.getItem('caelum_read') || '[]')); } catch {}
+        if (n.status === 'read') readSet.add(n.title); else readSet.delete(n.title);
+        localStorage.setItem('caelum_read', JSON.stringify([...readSet]));
+        hoverIdx = idx; drawStars();
+      }
+    }
+  });
+
+  window.addEventListener('resize', () => { resize(); drawStars(); });
+
+  // 初始化
+  resize();
+  loadStars();
+</script>
+
+</body>
 </html>
