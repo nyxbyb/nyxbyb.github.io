@@ -10,6 +10,7 @@ Caelum（凿星图）是个人科研、阅读、写作与生活网站。保留�
 - `web/public/data/{graph,articles,text,inbox,room,house}.json`、`web/public/tree.json` 是公开内容。住宅中英文字段与面积表改 `house.json`，日常书茶内容改 `room.json`。空间几何只改 `spatial-model.js`，随后用 `scripts/render-house-studies.py` 重导出几何视图、公开SVG/JSON，再重建 `scripts/build-house-dossier.py` 的PDF；同步面积数据与设计简报。`spatial-drawings.js` 负责同模型图版，`house-plan.js` 负责可访问交互。
 - `scripts/` 是本地语料处理脚本；`corpus/`、`data/` 含私人原料。构建不需要重新抓取、嵌入或上传这些目录。
 - `web/scripts/package-pages.mjs` 将 Vite 产物包装为 `web/dist/web/`，在产物根保留跳转页及兼容手册。只发布 `web/dist/`。
+- 给大模型阅读的 `profile.md` 两个公开路径必须同文。人工说明维护 `docs/profile.md` 生成标记之前，`node scripts/build-public-profile.mjs` 仅从公开文章/星图/星域同步附录到两份文件；`--check` 检查漂移。保留既有公开文字，分清目录简介、长文本保留段与完整原文，不把整理日期当成公众号已同步至该日。
 
 ## 常用命令
 
