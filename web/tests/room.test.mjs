@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { safeURL, readPreference, writePreference, selectBooks, validateRoom } from '../room/helpers.js';
 
-test('room links reject executable protocols while preserving genuine published articles', async () => {
+test('room links reject executable protocols and private articles are absent from public data', async () => {
   for (const url of ['javascript:alert(1)','data:text/html,x','file:///etc/passwd','vbscript:msgbox(1)']) assert.equal(safeURL(url),null);
   assert.equal(safeURL('./#sec-map'),'https://nyxbyb.github.io/web/#sec-map');
   const articles=JSON.parse(await readFile(new URL('../public/data/articles.json',import.meta.url)));
-  assert.ok(articles.length>100);
-  assert.ok(articles.every(a=>safeURL(a.url)?.startsWith('https://')));
+  assert.deepEqual(articles,[]);
+  assert.equal(safeURL('https://example.com/public-reference'),'https://example.com/public-reference');
 });
 
 test('the configured shelf uses real books and preserves all source records', async () => {

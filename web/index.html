@@ -1044,7 +1044,8 @@
   const I18N = {
     siteMap: { zh: "阅读星图", en: "Starchart" },
     siteDomains: { zh: "星域", en: "Domains" },
-    personalProfile: { zh: "给大模型阅读的个人说明 ↗", en: "Personal context for language models ↗" },
+    essaysEmpty: { zh: "文字已收存于私有资料库。", en: "Writing is kept in a private archive." },
+    personalProfile: { zh: "个人资料已转为私有", en: "Personal archive is private" },
     siteWriting: { zh: "文字", en: "Writing" },
     siteRoom: { zh: "迟庭 ↗", en: "Chiting ↗" },
     introSymbol: { zh: "凿 星 图 · C A E L U M", en: "C A E L U M · THE CHISEL" },
@@ -1492,7 +1493,7 @@
       } catch {}
     }
     if (!arts.length) {
-      wrap.innerHTML = '<div class="essays-hint" data-i18n="essaysEmpty">待接入文章…</div>';
+      wrap.innerHTML = '<div class="essays-hint" data-i18n="essaysEmpty">文字已收存于私有资料库。</div>';
       return;
     }
     // 分类
@@ -2483,7 +2484,7 @@ ${dialog.slice(0, 8000)}
   };
 
   // GitHub authorizes writes. Never persist the token or publish a passphrase/hash.
-  const EDIT_PATHS = ['web/public/data/inbox.json', 'web/public/data/text.json'];
+  const EDIT_PATHS = ['web/public/data/text.json'];
   function githubHeaders(token) {
     return { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28' };
   }
@@ -2494,14 +2495,14 @@ ${dialog.slice(0, 8000)}
   }
   async function ghGet(path, token) {
     if (!EDIT_PATHS.includes(path)) throw new Error('不允许写入此路径');
-    const r = await fetch('https://api.github.com/repos/nyxbyb/nyxbyb.github.io/contents/' + path, { headers: githubHeaders(token), cache: 'no-store' });
+    const r = await fetch('https://api.github.com/repos/nyxbyb/nyxbyb.github.io/contents/' + path, { headers: githubHeaders(token), cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
     if (!r.ok) throw githubError(r.status);
     return r.json();
   }
   async function ghPut(path, contentB64, message, token, sha) {
     if (!EDIT_PATHS.includes(path) || !sha) throw new Error('缺少文件版本，已停止写入');
     const r = await fetch('https://api.github.com/repos/nyxbyb/nyxbyb.github.io/contents/' + path, {
-      method: 'PUT',
+      method: 'PUT', redirect: 'error', referrerPolicy: 'no-referrer',
       headers: { ...githubHeaders(token), 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, content: contentB64, sha })
     });
@@ -2544,15 +2545,12 @@ ${dialog.slice(0, 8000)}
         <input id="afDesc" type="text" placeholder="一句话简介（可选）" />`;
     }
   }
-  let addSubmitting = false;
-  async function addSubmit() {
-    if (addSubmitting) return;
-    const token = document.getElementById('addToken').value.trim();
+  function addSubmit() {
     const st = document.getElementById('addStatus');
     const g = id => (document.getElementById(id)?.value || '').trim();
-    if (!token) { st.textContent = '请填写仅限此仓库的 GitHub token'; return; }
+    document.getElementById('addToken').value = '';
     const title = g('afTitle');
-    if (!title || title.length > 300) { st.textContent = '标题必填，最多 300 字'; return; }
+    if (!title || title.length > 300) { st.textContent = '标题必填，最多 300 字；内容不会上传。'; return; }
     const date = new Date().toISOString().slice(0, 10);
     let item;
     if (addType === 'book') item = { type: 'book', title, author: g('afAuthor'), finished: g('afFin'), date };
@@ -2560,25 +2558,13 @@ ${dialog.slice(0, 8000)}
     else {
       const url = safeURL(g('afUrl'));
       if (!/^https?:\/\//i.test(g('afUrl')) || !url) { st.textContent = '请填写有效的 https:// 或 http:// 链接'; return; }
-      item = { type: 'essay', title, url, description: g('afDesc'), category: '随笔', date };
+      item = { type: 'essay', title, url, description: g('afDesc'), date };
     }
-    addSubmitting = true;
-    document.getElementById('addToken').value = '';
-    st.style.color = 'var(--ink-dim)'; st.textContent = '提交中…';
-    try {
-      const path = 'web/public/data/inbox.json';
-      const meta = await ghGet(path, token);
-      const inbox = JSON.parse(b64dec(meta.content));
-      // Accept the legacy array format without losing any queued entries.
-      const queue = Array.isArray(inbox) ? { items: inbox } : inbox;
-      if (!queue || !Array.isArray(queue.items)) throw new Error('收件箱格式异常，已停止写入');
-      queue.items.push(item);
-      await ghPut(path, b64enc(JSON.stringify(queue, null, 2)), 'web-add: ' + item.type + ' ' + item.title, token, meta.sha);
-      st.textContent = '已写入待处理收件箱；整理并发布后出现在星图或文章中。'; st.style.color = '#9fd0a0';
-      addRenderFields();
-    } catch (e) {
-      st.textContent = '提交失败：' + e.message; st.style.color = '#e0876a';
-    } finally { addSubmitting = false; }
+    const blob = new Blob([JSON.stringify(item, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a'); link.href = url; link.download = 'caelum-private-draft-' + date + '.json'; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    st.textContent = '已下载到本机；请存入私有资料库。没有上传或写入公开仓库。';
   }
 
   // ─── 文案编辑器（text.json 在线编辑 + GitHub 授权推送）───
@@ -2700,12 +2686,12 @@ ${dialog.slice(0, 8000)}
       <span class="add-tab" data-am="note" onclick="addSetType('note', this)">读书笔记</span>
       <span class="add-tab" data-am="essay" onclick="addSetType('essay', this)">随笔链接</span>
     </div>
-    <input id="addToken" type="password" autocomplete="off" aria-label="GitHub token" placeholder="GitHub token（只给该仓库写权限）" />
+    <input id="addToken" type="hidden" value="" />
     <hr class="add-hr" />
     <div id="addFields"></div>
     <div class="add-status" id="addStatus"></div>
-    <button class="add-submit" onclick="addSubmit()">提交到待处理收件箱</button>
-    <p class="add-note">⚠️ 提交会写入公开仓库的待处理收件箱，整理书目坐标或文章后再发布。仅使用此仓库的细粒度 token（Contents 读写权限）。token 不保存，提交或关闭面板后清空。</p>
+    <button class="add-submit" onclick="addSubmit()">下载私有草稿</button>
+    <p class="add-note">内容只下载到本机，不会上传。请将下载文件存入独立私有资料库；同一浏览器中的扩展或脚本仍可能读取正在编辑的内容，敏感材料优先在本地文件中维护。</p>
   </div>
 </div>
 
@@ -2809,7 +2795,7 @@ ${dialog.slice(0, 8000)}
       <div class="set-group-h">常 用</div>
       <div class="set-row">
         <button class="set-btn wide" onclick="openManual(this)">📖 更新指南</button>
-        <a class="set-btn wide profile-link" href="./docs/profile.md" target="_blank" rel="noopener noreferrer" data-i18n="personalProfile">给大模型阅读的个人说明 ↗</a>
+        <a class="set-btn wide profile-link" href="./docs/profile.md" target="_blank" rel="noopener noreferrer" data-i18n="personalProfile">个人资料已转为私有</a>
       </div>
     </div>
     <div class="set-foot">凿星图 · Caelum · 认识你自己</div>

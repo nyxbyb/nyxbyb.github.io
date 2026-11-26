@@ -14,6 +14,8 @@ async function maintenanceRun(failure = "") {
     await mkdir(path.join(fixture, "scripts"));
     await mkdir(path.join(fixture, "web/public/data"), { recursive: true });
     await mkdir(path.join(fixture, "bin"));
+    await mkdir(path.join(fixture, "web/scripts"));
+    await writeFile(path.join(fixture, "web/scripts/publication-policy.mjs"), "");
     await mkdir(path.join(fixture, "corpus"));
     await mkdir(path.join(fixture, ".venv/bin"), { recursive: true });
     await writeFile(path.join(fixture, "scripts/update.sh"), updateScript);
@@ -35,7 +37,7 @@ printf 'git %s\\n' "$*" >> "$TASK_LOG"
 if [[ "$1" == diff ]]; then exit 1; fi
 if [[ "$MAINTENANCE_FAIL" == commit && "$1" == commit ]]; then exit 23; fi
 `, { mode: 0o755 });
-    const result = spawnSync("bash", [path.join(fixture, "scripts/update.sh"), "verified update"], {
+    const result = spawnSync("bash", [path.join(fixture, "scripts/update.sh"), "verified update", "web/index.html", "web/public/data/graph.json"], {
       encoding: "utf8",
       env: {
         ...process.env,
@@ -61,7 +63,7 @@ test("publishing helper preserves current page and graph despite private source 
   assert.deepEqual(calls, [
     "npm --prefix web run build",
     "npm --prefix web test",
-    "git add -- web index.html .github/workflows docs scripts/update.sh",
+    "git add -- web/index.html web/public/data/graph.json",
     "git diff --cached --quiet",
     "git commit -m verified update",
     "git push",
@@ -82,4 +84,9 @@ test("publishing helper does not push when commit fails", async () => {
   const { result, calls } = await maintenanceRun("commit");
   assert.equal(result.status, 23);
   assert.ok(!calls.includes("git push"));
+});
+
+test("publishing helper refuses to choose files automatically", () => {
+  const result=spawnSync("bash",[new URL('../../scripts/update.sh',import.meta.url).pathname,'no paths'],{encoding:'utf8'});
+  assert.equal(result.status,64);assert.match(result.stderr,/逐项审查/);
 });

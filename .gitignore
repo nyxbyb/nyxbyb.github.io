@@ -34,3 +34,19 @@ data/随笔/
 data/私人/
 # ⚠️ 私人阅读史: 微信读书记录/截图 不进公开仓库
 data/微信读书/
+
+# Private vaults and credentials must never enter the public repository
+/.private/
+/private/
+/data/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+/corpus/*
+!/corpus/README.md
+!/corpus/articles/
+!/corpus/books/
+!/corpus/papers/

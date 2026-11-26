@@ -33,6 +33,9 @@ jobs:
       - name: Verify pages, assets, and data
         working-directory: web
         run: npm test
+      - name: Verify explicit publication boundary
+        working-directory: web
+        run: npm run check:publication
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:

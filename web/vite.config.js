@@ -14,5 +14,12 @@ export default defineConfig({
       },
     },
   },
-  server: { port: 5173, open: false },
+  server: {
+    host: '127.0.0.1', port: 5173, open: false,
+    fs: {
+      strict: true,
+      allow: [fileURLToPath(new URL('./', import.meta.url))],
+      deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx}', '**/.git/**', '**/.npmrc', '**/.netrc', '**/.private/**', '**/private/**'],
+    },
+  },
 });

@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+# Check staged blobs, not just working files: a cleaned working tree can still
+# have an earlier private version in the index.
+node web/scripts/publication-policy.mjs --index

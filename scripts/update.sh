@@ -1,6 +1,6 @@
 #!/bin/bash
 # 凿星图 · 一键更新
-# 用法: bash scripts/update.sh [message]
+# 用法: bash scripts/update.sh "message" path/to/reviewed-file [...]
 # 1) 构建并验证 web/ 中的正式网页
 # 2) 提交公开网站文件
 # 3) 推送 → GitHub 自动部署
@@ -8,14 +8,21 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MSG="${1:-更新}"
+if (( $# < 2 )); then
+  echo '请提供提交说明和逐项审查过的文件路径；禁止自动暂存整个目录。' >&2
+  exit 64
+fi
+MSG="$1"
+shift
 
 echo "▶ 1/3 构建并验证网页（正式入口：web/index.html）"
 npm --prefix web run build
 npm --prefix web test
 
 echo "▶ 2/3 提交公开网站文件"
-git add -- web index.html .github/workflows docs scripts/update.sh
+git add -- "$@"
+# Check the index too: ignored/private files may already be tracked.
+node web/scripts/publication-policy.mjs
 if git diff --cached --quiet; then
   echo "  (无变更可提交)"
 else

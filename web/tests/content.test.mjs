@@ -112,7 +112,8 @@ test('research papers retain their titles and metadata within the computing view
 });
 
 test('each writing category starts with two articles and expansion retains every link', async () => {
-  const a=app();a.ctx.fetch=async()=>({ok:true,json:async()=>articles});
+  const a=app();const fixture=Array.from({length:5},(_,i)=>({title:'Synthetic article '+i,category:'随笔',url:'https://example.com/'+i}));
+  a.ctx.fetch=async()=>({ok:true,json:async()=>fixture});
   await a.run('loadEssays()');
   let retained=0;
   for (const column of a.get('essaysWrap').children) {
@@ -131,10 +132,10 @@ test('each writing category starts with two articles and expansion retains every
       assert.equal(button.getAttribute('aria-expanded'),'false');
     }
   }
-  assert.equal(retained,articles.length);
+  assert.equal(retained,fixture.length);
 });
 
-test('six navigation dots map to the actual scroll pages; cover stays minimal and profile is accessible', () => {
+test('six navigation dots map to the actual scroll pages; cover stays minimal and private-profile notice is accessible', () => {
   const sections=[...html.matchAll(/<section id="([^"]+)"/g)].map(m=>m[1]);
   assert.deepEqual(sections,['sec-intro','sec-map','sec-domain','sec-essays','sec-vision','sec-about']);
   assert.deepEqual([...html.matchAll(/class="nav-dot[^\n]+onclick="goTo\((\d+)\)"/g)].map(m=>Number(m[1])),[0,1,2,3,4,5]);

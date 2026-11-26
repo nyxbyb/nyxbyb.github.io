@@ -35,7 +35,7 @@ function app({ blockedStorage = false } = {}) {
     querySelectorAll: () => [], createElement: element, addEventListener() {},
   };
   const ctx = vm.createContext({
-    document, URL, TextEncoder, IntersectionObserver: class { observe() {} }, performance: { now: () => 100 },
+    document, Blob, URL: class extends URL { static createObjectURL(){ return "blob:local-draft"; } static revokeObjectURL(){} }, TextEncoder, IntersectionObserver: class { observe() {} }, performance: { now: () => 100 },
     requestAnimationFrame() {}, setTimeout() {}, clearTimeout() {},
     innerWidth: 1200, innerHeight: 800,
     window: { devicePixelRatio: 1, matchMedia: () => ({ matches: true }), addEventListener() {}, open() {} },
@@ -119,31 +119,22 @@ test('GitHub writes require source path and revision, include SHA and hide respo
   assert.ok(calls[0].url.endsWith('/contents/web/public/data/text.json'));
   assert.equal(JSON.parse(calls[0].options.body).sha, 'abc');
   assert.equal(calls[0].options.headers.Authorization, 'Bearer test-credential');
+  assert.equal(calls[0].options.redirect, 'error');
+  assert.equal(calls[0].options.referrerPolicy, 'no-referrer');
   a.ctx.fetch = async () => ({ok:false,status:409,text() { throw new Error('response body must not be displayed'); }});
   await assert.rejects(a.run("ghPut('web/public/data/text.json', 'body', 'edit', 'test-credential', 'abc')"), /版本已变化/);
   assert.ok(a.writes.every(([key]) => !key.includes('token') && !key.includes('key')));
 });
 
-test('inbox submission preserves queued data and legacy hash, clears token and uses source SHA', async () => {
-  const a = app();
-  const calls = [];
-  const original = { _key_hash: 'legacy-hash', items: [{title:'existing',type:'book'}] };
-  a.ctx.fetch = async (url, options) => {
-    calls.push({url, options});
-    return {ok:true,json:async () => options.method === 'PUT' ? {} : {sha:'inbox-revision', content:Buffer.from(JSON.stringify(original)).toString('base64')}};
-  };
-  a.get('addToken').value = 'test-credential';
-  a.get('afTitle').value = 'new book';
+test('private drafts download locally and cannot write the formerly public inbox', async () => {
+  const a = app(); let fetches = 0;
+  a.ctx.fetch = async () => { fetches++; throw new Error('Private draft must not make a request'); };
+  a.get('addToken').value = 'test-credential'; a.get('afTitle').value = 'synthetic private note';
   await a.run('addSubmit()');
-  assert.equal(a.get('addToken').value, '');
-  assert.equal(calls.length, 2);
-  const write = JSON.parse(calls[1].options.body);
-  const result = JSON.parse(Buffer.from(write.content, 'base64').toString('utf8'));
-  assert.equal(write.sha, 'inbox-revision');
-  assert.equal(result.items.length, 2);
-  assert.equal(result.items[0].title, 'existing');
-  assert.equal(result._key_hash, 'legacy-hash');
-  assert.ok(a.writes.every(([key]) => !key.includes('token')));
+  assert.equal(a.get('addToken').value, ''); assert.equal(fetches, 0);
+  assert.match(a.get('addStatus').textContent, /没有上传/);
+  await assert.rejects(a.run("ghPut('web/public/data/inbox.json', 'body', 'edit', 'test-credential', 'abc')"));
+  assert.equal(fetches, 0);
 });
 
 test('remote text changes stop writes and preserve downloadable local draft', async () => {
